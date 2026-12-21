@@ -19,6 +19,12 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.Email).IsUnique();
         builder.Property(u => u.PasswordHash).IsRequired();
         builder.Ignore(u => u.FirstName);
+        builder.Property(u => u.Role)
+            .HasConversion(r => r.ToValue(), v => UserRoleExtensions.Parse(v))
+            .HasMaxLength(UserRoleExtensions.MaxLength)
+            .HasDefaultValue(UserRole.Member)
+            .HasSentinel(UserRole.Member)
+            .IsRequired();
 
         builder.HasMany(u => u.Consents)
             .WithOne()

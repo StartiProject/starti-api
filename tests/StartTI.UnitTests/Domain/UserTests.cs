@@ -52,4 +52,16 @@ public sealed class UserTests
         Assert.True(user.HasAccepted("2027-01"));
         Assert.Equal(["2026-12", "2027-01"], user.Consents.Select(c => c.TermsVersion));
     }
+
+    [Fact]
+    public void New_accounts_are_members_and_curatorship_is_granted_once()
+    {
+        var user = User.Register("Ana Silva", AnyEmail, "hash", "2026-12", Now).Value;
+        Assert.Equal(UserRole.Member, user.Role);
+
+        Assert.True(user.GrantCurator());
+        Assert.False(user.GrantCurator());
+        Assert.Equal(UserRole.Curator, user.Role);
+        Assert.Equal("curator", user.Role.ToValue());
+    }
 }

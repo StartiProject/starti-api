@@ -25,6 +25,8 @@ public sealed class User : Entity
 
     public IReadOnlyCollection<Consent> Consents => consents;
 
+    public UserRole Role { get; private set; } = UserRole.Member;
+
     public string FirstName => Name.Split(' ', 2)[0];
 
     /// <summary>Cria a conta já com o aceite dos termos. A senha chega aqui já transformada em hash.</summary>
@@ -52,6 +54,16 @@ public sealed class User : Entity
             return false;
 
         consents.Add(new Consent(Id, termsVersion, now));
+        return true;
+    }
+
+    /// <summary>Concede o perfil de curadoria. Devolve <c>false</c> se a conta já o tinha.</summary>
+    public bool GrantCurator()
+    {
+        if (Role == UserRole.Curator)
+            return false;
+
+        Role = UserRole.Curator;
         return true;
     }
 
