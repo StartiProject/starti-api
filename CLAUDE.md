@@ -6,7 +6,9 @@ que fica dividido em repositórios na organização:
 | Repositório | Papel |
 |---|---|
 | `starti-api` (este) | API .NET 10 e conteúdo curado (`content/`) |
-| `starti-web` | Front web Angular |
+| `starti-app` | App da pessoa usuária em Expo (web e celular) |
+| `starti-web` (a renomear para `starti-cms`) | CMS da curadoria em Angular |
+| `starti-cms-api` | Serviço Python de conteúdo e IA; valida o mesmo JWT (ADR 0016) |
 | `starti` | Plataforma: specs das sprints, ADRs, Scrum, mapa dos fluxos e o compose do sistema inteiro |
 
 Specs, decisões de arquitetura (ADRs) e o processo ficam no repositório `starti`. Uma story que muda API e front tem
@@ -31,13 +33,15 @@ docs/metricas/              consultas de métricas do produto, cobertas por test
 - **Dependências entre camadas:** Domain ← Application ← (Infrastructure, Persistence) ← Api. Nunca o contrário.
 - **Controller fino:** recebe a requisição, chama o caso de uso e devolve a resposta.
 - **Contratos explícitos:** a API devolve records de resposta (`XxxResponse`), nunca entidades do domínio. Mudança de
-  contrato que quebra o front precisa de versão nova e aviso no `starti-web`.
+  contrato que quebra um front precisa de versão nova e aviso no `starti-app` e no `starti-web`.
 - **Casos de uso:** um comando ou consulta por classe (`IRequest<T>` + handler), validação em FluentValidation, erro de
   negócio como `Result`, nunca exceção. Mediador próprio em `Application/Messaging` (ADR 0006).
 - **Segredos fora do git:** nada de chave, senha real ou connection string de produção em `appsettings*.json`.
 - **Datas** em UTC com `DateTimeOffset`, obtidas de `TimeProvider`. **Ids** são `Guid` v7 gerados pela aplicação.
 - **Banco:** snake_case. Toda mudança de modelo vem com migration; o CI falha se o modelo e as migrations divergirem.
 - **Conteúdo curado:** versão publicada em `content/` não muda. Ajuste vira arquivo novo (`v2.yaml`).
+- **Autenticação:** na web, token de renovação só no cookie `HttpOnly` (ADR 0005). No app nativo
+  (`X-StartTI-Client: native`), no corpo (ADR 0015). O perfil (`role`) vai no JWT e em `/api/me` (ADR 0016).
 - **Dados sensíveis:** senha, token e cookie nunca vão para log; e-mail só mascarado. Evento de conta vai para `audit_events`.
 - **Build sem avisos:** `TreatWarningsAsErrors`. Não desligue regras sem justificar no `.editorconfig`.
 - **Sem dados de empregadores ou clientes.**

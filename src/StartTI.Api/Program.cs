@@ -9,6 +9,8 @@ using StartTI.Api.Configuration;
 using StartTI.Api.Logging;
 using StartTI.Application;
 using StartTI.Application.Abstractions;
+using StartTI.Application.Messaging;
+using StartTI.Application.Users;
 using StartTI.Infrastructure;
 using StartTI.Persistence;
 
@@ -71,6 +73,13 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
+
+// Perfil de curadoria por configuração (ADR 0016): promove as contas existentes da lista, se houver.
+if (app.Configuration.GetSection("Curatorship:Emails").GetChildren().Any())
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<ISender>().Send(new GrantConfiguredCurators());
 }
 
 if (app.Configuration.GetValue<bool>("ReverseProxy:TrustForwardedHeaders"))

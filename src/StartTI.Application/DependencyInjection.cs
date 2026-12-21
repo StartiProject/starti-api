@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using StartTI.Application.Auth;
 using StartTI.Application.Behaviors;
 using StartTI.Application.Messaging;
+using StartTI.Application.Users;
 
 namespace StartTI.Application;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(TermsOptions.SectionName))
             .Validate(o => !string.IsNullOrWhiteSpace(o.CurrentVersion), "Terms:CurrentVersion é obrigatório.")
             .ValidateOnStart();
+        services.AddOptions<CuratorshipOptions>().Bind(configuration.GetSection(CuratorshipOptions.SectionName));
 
         services.AddScoped<ISender, Sender>();
         services.AddScoped<SessionIssuer>();

@@ -10,6 +10,7 @@ public enum AuditEventType
     RefreshReuseDetected,
     DiagnosticStarted,
     DiagnosticCompleted,
+    RoleGranted,
 }
 
 /// <summary>

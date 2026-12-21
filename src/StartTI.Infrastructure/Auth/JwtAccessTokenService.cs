@@ -9,6 +9,8 @@ namespace StartTI.Infrastructure.Auth;
 
 internal sealed class JwtAccessTokenService(IOptions<JwtOptions> options, TimeProvider timeProvider) : IAccessTokenService
 {
+    public const string RoleClaim = "role";
+
     private readonly JsonWebTokenHandler handler = new();
 
     public AccessToken Create(User user)
@@ -30,6 +32,8 @@ internal sealed class JwtAccessTokenService(IOptions<JwtOptions> options, TimePr
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Name, user.Name),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7().ToString()),
+                // Lida pelo CMS e pelo serviço Python, que exige "curator" (ADR 0016).
+                new Claim(RoleClaim, user.Role.ToValue()),
             ]),
             SigningCredentials = new SigningCredentials(SigningKeys.FromSecret(jwt.SigningKey), SecurityAlgorithms.HmacSha256),
         });

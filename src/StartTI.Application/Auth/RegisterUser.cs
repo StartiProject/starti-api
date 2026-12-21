@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.Options;
 using StartTI.Application.Abstractions;
 using StartTI.Application.Messaging;
+using StartTI.Application.Users;
 using StartTI.Domain.Auditing;
 using StartTI.Domain.Common;
 using StartTI.Domain.Users;
@@ -52,6 +53,7 @@ internal sealed class RegisterUserHandler(
     SessionIssuer sessions,
     IAuditLog auditLog,
     IUnitOfWork unitOfWork,
+    IOptions<CuratorshipOptions> curatorship,
     TimeProvider timeProvider) : IRequestHandler<RegisterUser, Result<AuthResult>>
 {
     public async Task<Result<AuthResult>> Handle(RegisterUser request, CancellationToken cancellationToken)
@@ -69,11 +71,18 @@ internal sealed class RegisterUserHandler(
             return user.Error;
 
         users.Add(user.Value);
-        var session = sessions.StartSession(user.Value);
-
         auditLog.Record(AuditEventType.UserRegistered, user.Value.Id);
         auditLog.Record(AuditEventType.TermsAccepted, user.Value.Id,
             new Dictionary<string, string> { ["termsVersion"] = request.AcceptedTermsVersion });
+
+        // Concedido antes de emitir a sessão, para o token já sair com o perfil (ADR 0016).
+        if (curatorship.Value.Includes(email.Value) && user.Value.GrantCurator())
+        {
+            auditLog.Record(AuditEventType.RoleGranted, user.Value.Id,
+                new Dictionary<string, string> { ["role"] = UserRoleExtensions.CuratorValue, ["source"] = "configuration" });
+        }
+
+        var session = sessions.StartSession(user.Value);
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return session;
