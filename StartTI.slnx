@@ -4,10 +4,13 @@
     <Project Path="src/StartTI.Application/StartTI.Application.csproj" />
     <Project Path="src/StartTI.Domain/StartTI.Domain.csproj" />
     <Project Path="src/StartTI.Infrastructure/StartTI.Infrastructure.csproj" />
+    <Project Path="src/StartTI.Messaging.RabbitMq/StartTI.Messaging.RabbitMq.csproj" />
     <Project Path="src/StartTI.Persistence/StartTI.Persistence.csproj" />
+    <Project Path="src/StartTI.Worker/StartTI.Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StartTI.Api.Tests/StartTI.Api.Tests.csproj" />
     <Project Path="tests/StartTI.UnitTests/StartTI.UnitTests.csproj" />
+    <Project Path="tests/StartTI.Worker.Tests/StartTI.Worker.Tests.csproj" />
   </Folder>
 </Solution>
