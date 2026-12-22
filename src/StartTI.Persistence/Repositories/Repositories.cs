@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StartTI.Application.Abstractions;
 using StartTI.Domain.Auditing;
 using StartTI.Domain.Diagnostics;
+using StartTI.Domain.Recommendations;
 using StartTI.Domain.Users;
 
 namespace StartTI.Persistence.Repositories;
@@ -75,4 +76,20 @@ internal sealed class UnitOfWork(AppDbContext db) : IUnitOfWork
             throw new ConcurrencyConflictException("O registro foi alterado por outra gravação.", e);
         }
     }
+}
+
+internal sealed class RecommendationRepository(AppDbContext db) : IRecommendationRepository
+{
+    public Task<Recommendation?> GetByDiagnosticAsync(Guid diagnosticId, CancellationToken cancellationToken) =>
+        db.Recommendations.FirstOrDefaultAsync(r => r.DiagnosticId == diagnosticId, cancellationToken);
+
+    public Task<Recommendation?> GetLatestAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Recommendations.Where(r => r.UserId == userId).OrderByDescending(r => r.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<TrailChoice?> GetChoiceAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.TrailChoices.FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+
+    public void Add(Recommendation recommendation) => db.Recommendations.Add(recommendation);
+
+    public void Add(TrailChoice choice) => db.TrailChoices.Add(choice);
 }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StartTI.Domain.Auditing;
 using StartTI.Domain.Common;
 using StartTI.Domain.Diagnostics;
+using StartTI.Domain.Recommendations;
 using StartTI.Domain.Users;
 using StartTI.Persistence.Outbox;
 
@@ -18,6 +19,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     public DbSet<DiagnosticAttempt> DiagnosticAttempts => Set<DiagnosticAttempt>();
+
+    public DbSet<Recommendation> Recommendations => Set<Recommendation>();
+
+    public DbSet<TrailChoice> TrailChoices => Set<TrailChoice>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 

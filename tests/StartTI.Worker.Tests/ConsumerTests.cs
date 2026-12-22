@@ -65,7 +65,7 @@ public sealed class ConsumerTests(WorkerFixture fixture) : IAsyncLifetime
 
     private async Task<(ServiceProvider Services, Probe Probe, IHostedService Host)> StartConsumer(int failures)
     {
-        var services = fixture.Services(new Dictionary<string, string?>(), s => s.AddSingleton(new Probe { FailuresLeft = failures }).AddMessageHandler<TestHandler>(TestQueue));
+        var services = fixture.Services(new Dictionary<string, string?>(), (s, _) => s.AddSingleton(new Probe { FailuresLeft = failures }).AddMessageHandler<TestHandler>(TestQueue));
         var host = services.GetServices<IHostedService>().OfType<RabbitMqConsumerHost>().Single();
         await host.StartAsync(default);
         return (services, services.GetRequiredService<Probe>(), host);

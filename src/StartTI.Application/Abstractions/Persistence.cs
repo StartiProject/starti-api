@@ -1,5 +1,6 @@
 using StartTI.Domain.Auditing;
 using StartTI.Domain.Diagnostics;
+using StartTI.Domain.Recommendations;
 using StartTI.Domain.Users;
 
 namespace StartTI.Application.Abstractions;
@@ -41,6 +42,21 @@ public interface IDiagnosticRepository
     Task<DiagnosticAttempt?> GetLatestCompletedAsync(Guid userId, CancellationToken cancellationToken);
 
     void Add(DiagnosticAttempt attempt);
+}
+
+/// <summary>Recomendações e a trilha escolhida, sempre filtradas pela pessoa.</summary>
+public interface IRecommendationRepository
+{
+    Task<Recommendation?> GetByDiagnosticAsync(Guid diagnosticId, CancellationToken cancellationToken);
+
+    /// <summary>A recomendação mais recente da pessoa, de qualquer diagnóstico.</summary>
+    Task<Recommendation?> GetLatestAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<TrailChoice?> GetChoiceAsync(Guid userId, CancellationToken cancellationToken);
+
+    void Add(Recommendation recommendation);
+
+    void Add(TrailChoice choice);
 }
 
 public interface IUnitOfWork

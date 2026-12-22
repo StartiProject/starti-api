@@ -124,6 +124,85 @@ namespace StartTI.Persistence.Migrations
                     b.ToTable("diagnostic_attempts", (string)null);
                 });
 
+            modelBuilder.Entity("StartTI.Domain.Recommendations.Recommendation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Balanced")
+                        .HasColumnType("boolean")
+                        .HasColumnName("balanced");
+
+                    b.Property<string>("CatalogVersion")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("catalog_version");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DiagnosticId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("diagnostic_id");
+
+                    b.Property<string>("Trails")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("items");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_recommendations");
+
+                    b.HasIndex("DiagnosticId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_recommendations_diagnostic_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_recommendations_user_id_created_at");
+
+                    b.ToTable("recommendations", (string)null);
+                });
+
+            modelBuilder.Entity("StartTI.Domain.Recommendations.TrailChoice", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ChosenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("chosen_at");
+
+                    b.Property<Guid>("RecommendationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recommendation_id");
+
+                    b.Property<string>("TrailId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("trail_id");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_trail_choices");
+
+                    b.HasIndex("RecommendationId")
+                        .HasDatabaseName("ix_trail_choices_recommendation_id");
+
+                    b.ToTable("trail_choices", (string)null);
+                });
+
             modelBuilder.Entity("StartTI.Domain.Users.Consent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -353,6 +432,40 @@ namespace StartTI.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_diagnostic_attempts_users_user_id");
+                });
+
+            modelBuilder.Entity("StartTI.Domain.Recommendations.Recommendation", b =>
+                {
+                    b.HasOne("StartTI.Domain.Diagnostics.DiagnosticAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("DiagnosticId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_diagnostic_attempts_diagnostic_id");
+
+                    b.HasOne("StartTI.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_recommendations_users_user_id");
+                });
+
+            modelBuilder.Entity("StartTI.Domain.Recommendations.TrailChoice", b =>
+                {
+                    b.HasOne("StartTI.Domain.Recommendations.Recommendation", null)
+                        .WithMany()
+                        .HasForeignKey("RecommendationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_choices_recommendations_recommendation_id");
+
+                    b.HasOne("StartTI.Domain.Users.User", null)
+                        .WithOne()
+                        .HasForeignKey("StartTI.Domain.Recommendations.TrailChoice", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_trail_choices_users_user_id");
                 });
 
             modelBuilder.Entity("StartTI.Domain.Users.Consent", b =>

@@ -11,6 +11,7 @@ public enum AuditEventType
     DiagnosticStarted,
     DiagnosticCompleted,
     RoleGranted,
+    TrailChosen,
 }
 
 /// <summary>

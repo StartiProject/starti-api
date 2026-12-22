@@ -43,7 +43,7 @@ public sealed class WorkerFixture : IAsyncLifetime
     }
 
     /// <summary>Os serviços do Worker apontando para os containers. <paramref name="overrides"/> troca configurações.</summary>
-    public ServiceProvider Services(IDictionary<string, string?> overrides, Action<IServiceCollection>? configure = null)
+    public ServiceProvider Services(IDictionary<string, string?> overrides, Action<IServiceCollection, IConfiguration>? configure = null)
     {
         var settings = new Dictionary<string, string?>
         {
@@ -53,6 +53,8 @@ public sealed class WorkerFixture : IAsyncLifetime
             ["RabbitMq:Username"] = BrokerUser,
             ["RabbitMq:Password"] = BrokerPassword,
             ["OutboxRelay:PollInterval"] = "00:00:00.200",
+            ["Diagnostic:CurrentVersion"] = "diagnostico-v1",
+            ["Recommendation:CurrentCatalogVersion"] = "trilhas-v1",
             // O TTL faz parte da declaração das filas de retry: todos os testes usam as mesmas esperas, curtas.
             ["RabbitMq:RetryDelays:0"] = "00:00:00.100",
             ["RabbitMq:RetryDelays:1"] = "00:00:00.200",
@@ -66,13 +68,13 @@ public sealed class WorkerFixture : IAsyncLifetime
         services.AddLogging();
         services.AddSingleton<IConfiguration>(configuration);
         services.AddPersistence(configuration).AddRabbitMq(configuration).AddOutboxRelay(configuration);
-        configure?.Invoke(services);
+        configure?.Invoke(services, configuration);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
     public async Task ResetAsync()
     {
-        await Execute("TRUNCATE outbox_messages, inbox_messages");
+        await Execute("TRUNCATE outbox_messages, inbox_messages, users CASCADE");
         await PurgeQueuesAsync();
     }
 
