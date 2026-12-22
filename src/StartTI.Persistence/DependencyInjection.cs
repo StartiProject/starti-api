@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StartTI.Application.Abstractions;
+using StartTI.Application.Events;
+using StartTI.Persistence.Outbox;
 using StartTI.Persistence.Repositories;
 
 namespace StartTI.Persistence;
@@ -26,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IDiagnosticRepository, DiagnosticRepository>();
         services.AddScoped<IAuditLog, AuditLog>();
+        services.AddScoped<IOutbox, OutboxWriter>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         return services;

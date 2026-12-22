@@ -3,6 +3,7 @@ using StartTI.Domain.Auditing;
 using StartTI.Domain.Common;
 using StartTI.Domain.Diagnostics;
 using StartTI.Domain.Users;
+using StartTI.Persistence.Outbox;
 
 namespace StartTI.Persistence;
 
@@ -17,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TimePro
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     public DbSet<DiagnosticAttempt> DiagnosticAttempts => Set<DiagnosticAttempt>();
+
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

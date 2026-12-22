@@ -1,5 +1,6 @@
 using FluentValidation;
 using StartTI.Application.Abstractions;
+using StartTI.Application.Events;
 using StartTI.Application.Messaging;
 using StartTI.Domain.Auditing;
 using StartTI.Domain.Common;
@@ -142,6 +143,7 @@ internal sealed class CompleteDiagnosticHandler(
     IDiagnosticRepository diagnostics,
     IQuestionnaireCatalog catalog,
     IAuditLog auditLog,
+    IOutbox outbox,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider) : IRequestHandler<CompleteDiagnostic, Result<ProfileView>>
 {
@@ -160,6 +162,8 @@ internal sealed class CompleteDiagnosticHandler(
 
         auditLog.Record(AuditEventType.DiagnosticCompleted, request.UserId,
             new Dictionary<string, string> { ["questionnaireVersion"] = attempt.QuestionnaireVersion });
+        // Na mesma transação da conclusão (R-06.1): ou os dois ficam gravados, ou nenhum.
+        outbox.Add(new DiagnosticoConcluido(attempt.Id, request.UserId, attempt.QuestionnaireVersion));
 
         return await DiagnosticSave.Commit(unitOfWork, cancellationToken).ConfigureAwait(false)
             ?? (Result<ProfileView>)ProfileView.From(attempt, questionnaire);

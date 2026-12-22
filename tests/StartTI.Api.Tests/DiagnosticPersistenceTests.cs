@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using StartTI.Application.Abstractions;
 using StartTI.Application.Diagnostics;
+using StartTI.Application.Events;
 using StartTI.Domain.Diagnostics;
 using StartTI.Persistence;
 
@@ -87,6 +88,40 @@ public sealed class DiagnosticPersistenceTests(PostgresFixture database) : Integ
 
         var stored = await InScope((db, _) => db.DiagnosticAttempts.SingleAsync(a => a.Id == id));
         Assert.Equal("estudando", stored.Answers["situacao"].OptionId);
+    }
+
+    [Fact]
+    public async Task The_outbox_event_is_not_saved_when_the_completion_is_not()
+    {
+        var userId = await RegisteredUser();
+        var q = Questionnaire;
+        var answers = q.Questions.ToDictionary(x => x.Id, x => x.Type == QuestionType.Scale
+            ? DiagnosticAnswer.OnScale(3)
+            : DiagnosticAnswer.Choice(x.Options[0].Id));
+        var id = await InScope(async (db, uow) =>
+        {
+            var attempt = DiagnosticAttempt.Start(userId, q, Now);
+            attempt.SaveAnswers(q, answers);
+            db.DiagnosticAttempts.Add(attempt);
+            await uow.SaveChangesAsync(default);
+            return attempt.Id;
+        });
+
+        await using var tabA = Factory.Services.CreateAsyncScope();
+        await using var tabB = Factory.Services.CreateAsyncScope();
+        var copyA = await tabA.ServiceProvider.GetRequiredService<AppDbContext>().DiagnosticAttempts.SingleAsync(a => a.Id == id);
+        var copyB = await tabB.ServiceProvider.GetRequiredService<AppDbContext>().DiagnosticAttempts.SingleAsync(a => a.Id == id);
+
+        copyA.SaveAnswers(q, new Dictionary<string, DiagnosticAnswer> { ["situacao"] = DiagnosticAnswer.Choice("estudando") });
+        await tabA.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default);
+
+        copyB.Complete(q, Now);
+        tabB.ServiceProvider.GetRequiredService<IOutbox>().Add(new DiagnosticoConcluido(id, userId, copyB.QuestionnaireVersion));
+        await Assert.ThrowsAsync<ConcurrencyConflictException>(
+            () => tabB.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(default));
+
+        Assert.Equal(0L, await Scalar<long>("select count(*) from outbox_messages"));
+        Assert.Equal("in_progress", await Scalar<string>($"select status from diagnostic_attempts where id = '{id}'"));
     }
 
     [Fact]
