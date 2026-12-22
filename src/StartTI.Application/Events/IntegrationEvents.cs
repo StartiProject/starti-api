@@ -23,3 +23,14 @@ public sealed record DiagnosticoConcluido(Guid DiagnosticId, Guid UserId, string
 
     public string Type => TypeName;
 }
+
+/// <summary>
+/// Inbox de quem consome (R-06.4): a mesma mensagem (<c>messageId</c>) só tem efeito uma vez por consumidor. O registro
+/// entra no mesmo SaveChanges do efeito, então os dois ficam gravados ou nenhum.
+/// </summary>
+public interface IInbox
+{
+    Task<bool> HasProcessedAsync(Guid messageId, string consumer, CancellationToken cancellationToken);
+
+    void Record(Guid messageId, string consumer);
+}

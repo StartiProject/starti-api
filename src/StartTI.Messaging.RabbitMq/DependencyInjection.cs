@@ -16,4 +16,14 @@ public static class DependencyInjection
         services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
         return services;
     }
+
+    /// <summary>Registra um consumidor da fila <paramref name="queue"/>, resolvido num escopo novo por mensagem.</summary>
+    public static IServiceCollection AddMessageHandler<THandler>(this IServiceCollection services, QueueDefinition queue)
+        where THandler : class, IMessageHandler
+    {
+        services.AddScoped<THandler>();
+        services.AddSingleton(new HandlerRegistration(queue, typeof(THandler)));
+        services.AddHostedService<RabbitMqConsumerHost>(); // idempotente: um só host para todos os handlers
+        return services;
+    }
 }

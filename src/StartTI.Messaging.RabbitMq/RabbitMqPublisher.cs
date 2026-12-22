@@ -60,7 +60,7 @@ public sealed class RabbitMqPublisher(RabbitMqConnection connection) : IMessageP
         var open = await (await connection.GetAsync(cancellationToken).ConfigureAwait(false))
             .CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
                 cancellationToken).ConfigureAwait(false);
-        await Topology.DeclareAsync(open, connection.Options.Exchange, cancellationToken).ConfigureAwait(false);
+        await Topology.DeclareAsync(open, connection.Options, Topology.Queues, cancellationToken).ConfigureAwait(false);
         channel = open;
         return open;
     }

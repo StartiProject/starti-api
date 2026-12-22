@@ -30,6 +30,12 @@ public sealed class Broker : IAsyncDisposable
 
     public async Task<BasicGetResult?> GetAsync(string queue) => await channel.BasicGetAsync(queue, autoAck: true);
 
+    public async Task<uint> CountAsync(string queue) => await channel.MessageCountAsync(queue);
+
+    /// <summary>Põe bytes quaisquer direto na fila, como faria um publicador com defeito.</summary>
+    public async Task PublishRawAsync(string queue, byte[] body) =>
+        await channel.BasicPublishAsync(string.Empty, queue, body);
+
     public async Task PurgeAsync(string queue)
     {
         try
