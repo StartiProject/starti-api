@@ -8,6 +8,7 @@ using StartTI.Application.Diagnostics;
 using StartTI.Application.Recommendations;
 using StartTI.Infrastructure.Auth;
 using StartTI.Infrastructure.Content;
+using StartTI.Infrastructure.Email;
 
 namespace StartTI.Infrastructure;
 
@@ -26,8 +27,23 @@ public static class DependencyInjection
         services.AddSingleton<IAccessTokenService, JwtAccessTokenService>();
         services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
         services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
+        services.TryAddSingleton<IPasswordResetTokens, PasswordResetTokens>();
 
         return services.AddContent(configuration);
+    }
+
+    /// <summary>E-mail por SMTP e os tokens do link de recuperação. Usado pelo Worker.</summary>
+    public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.Host) && o.Port > 0, "Smtp:Host e Smtp:Port são obrigatórios.")
+            .Validate(o => MimeKit.MailboxAddress.TryParse(o.From, out _), "Smtp:From precisa ser um endereço de e-mail.")
+            .ValidateOnStart();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.TryAddSingleton<IPasswordResetTokens, PasswordResetTokens>();
+        services.TryAddSingleton(TimeProvider.System);
+        return services;
     }
 
     /// <summary>Conteúdo curado (questionários e trilhas), validado ao subir. Usado pela API e pelo Worker.</summary>

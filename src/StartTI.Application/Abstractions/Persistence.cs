@@ -20,6 +20,9 @@ public interface IRefreshTokenRepository
 {
     Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken);
 
+    /// <summary>Revoga todas as sessões abertas da conta (troca de senha).</summary>
+    Task RevokeAllAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Revoga todos os tokens ativos de uma família (sessão) de uma só vez.</summary>
     Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -57,6 +60,22 @@ public interface IRecommendationRepository
     void Add(Recommendation recommendation);
 
     void Add(TrailChoice choice);
+}
+
+/// <summary>Tokens e pedidos de recuperação de senha (US-30).</summary>
+public interface IPasswordResetRepository
+{
+    Task<PasswordResetToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken);
+
+    Task<PasswordResetToken?> GetByRequestAsync(Guid requestId, CancellationToken cancellationToken);
+
+    /// <summary>Se este é o token mais novo da conta: um pedido mais recente invalida os anteriores.</summary>
+    Task<bool> IsNewestAsync(PasswordResetToken token, CancellationToken cancellationToken);
+
+    /// <summary>Quantos pedidos a conta fez desde <paramref name="since"/> (limite por e-mail).</summary>
+    Task<int> CountRequestsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken);
+
+    void Add(PasswordResetToken token);
 }
 
 public interface IUnitOfWork

@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IDiagnosticRepository, DiagnosticRepository>();
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddScoped<IRecommendationRepository, RecommendationRepository>();
+        services.AddScoped<IPasswordResetRepository, PasswordResetRepository>();
         services.AddScoped<IOutbox, OutboxWriter>();
         services.AddScoped<IInbox, InboxStore>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();

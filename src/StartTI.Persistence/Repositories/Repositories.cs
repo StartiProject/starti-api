@@ -26,6 +26,17 @@ internal sealed class RefreshTokenRepository(AppDbContext db) : IRefreshTokenRep
     public Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
 
+    public async Task RevokeAllAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var active = await db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var token in active)
+            token.Revoke(now);
+    }
+
     public async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var active = await db.RefreshTokens
@@ -92,4 +103,24 @@ internal sealed class RecommendationRepository(AppDbContext db) : IRecommendatio
     public void Add(Recommendation recommendation) => db.Recommendations.Add(recommendation);
 
     public void Add(TrailChoice choice) => db.TrailChoices.Add(choice);
+}
+
+internal sealed class PasswordResetRepository(AppDbContext db) : IPasswordResetRepository
+{
+    public Task<PasswordResetToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken) =>
+        db.PasswordResetTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
+
+    public Task<PasswordResetToken?> GetByRequestAsync(Guid requestId, CancellationToken cancellationToken) =>
+        db.PasswordResetTokens.FirstOrDefaultAsync(t => t.RequestId == requestId, cancellationToken);
+
+    // Uma nova tentativa do mesmo pedido troca o hash mas mantém created_at: um token de pedido mais novo continua mais novo.
+    public async Task<bool> IsNewestAsync(PasswordResetToken token, CancellationToken cancellationToken) =>
+        !await db.PasswordResetTokens.AnyAsync(t => t.UserId == token.UserId && t.Id != token.Id && t.CreatedAt > token.CreatedAt,
+            cancellationToken).ConfigureAwait(false);
+
+    public Task<int> CountRequestsSinceAsync(Guid userId, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.AuditEvents.CountAsync(e => e.UserId == userId && e.Type == AuditEventType.PasswordResetRequested && e.OccurredAt >= since,
+            cancellationToken);
+
+    public void Add(PasswordResetToken token) => db.PasswordResetTokens.Add(token);
 }

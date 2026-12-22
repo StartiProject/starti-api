@@ -34,3 +34,11 @@ public interface IInbox
 
     void Record(Guid messageId, string consumer);
 }
+
+/// <summary>Uma pessoa pediu a recuperação de senha (US-30). Só ids: o token é gerado por quem envia o e-mail.</summary>
+public sealed record RecuperacaoDeSenhaSolicitada(Guid RequestId, Guid UserId) : IIntegrationEvent
+{
+    public const string TypeName = "recuperacao-de-senha.solicitada.v1";
+
+    public string Type => TypeName;
+}

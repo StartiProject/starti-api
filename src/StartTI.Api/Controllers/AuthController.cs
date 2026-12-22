@@ -67,6 +67,33 @@ public sealed class AuthController(ISender sender) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Pede o e-mail de recuperação de senha (US-30). Responde sempre 202, exista a conta ou não, para não revelar
+    /// quem tem conta. O e-mail sai pelo Worker.
+    /// </summary>
+    [HttpPost("password-reset")]
+    [EnableRateLimiting(AuthConfiguration.PasswordResetRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> RequestPasswordReset(PasswordResetRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RequestPasswordReset(request.Email ?? string.Empty), cancellationToken);
+        return result.IsSuccess ? Accepted() : this.ToProblem(result.Error);
+    }
+
+    /// <summary>Troca a senha com o token do link e encerra todas as sessões da conta (US-30).</summary>
+    [HttpPost("password-reset/confirm")]
+    [EnableRateLimiting(AuthConfiguration.PasswordResetRateLimitPolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ConfirmPasswordReset(PasswordResetConfirmRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new ResetPassword(request.Token ?? string.Empty, request.NewPassword ?? string.Empty), cancellationToken);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result.Error);
+    }
+
     private AuthResponse StartSession(AuthResult session)
     {
         if (NativeClient.IsNative(Request))
@@ -106,6 +133,13 @@ public sealed record RegisterRequest(string? Name, string? Email, string? Passwo
 }
 
 public sealed record LoginRequest(string? Email, string? Password);
+
+public sealed record PasswordResetRequest(string? Email);
+
+public sealed record PasswordResetConfirmRequest(string? Token, string? NewPassword)
+{
+    public override string ToString() => nameof(PasswordResetConfirmRequest);
+}
 
 /// <summary>
 /// <c>pendingTermsVersion</c> vem preenchido quando a pessoa precisa aceitar uma versão nova dos termos.

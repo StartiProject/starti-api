@@ -1,4 +1,4 @@
-using StartTI.Application.Recommendations;
+using StartTI.Application;
 using StartTI.Infrastructure;
 using StartTI.Messaging.RabbitMq;
 using StartTI.Persistence;
@@ -10,6 +10,8 @@ var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services
     .AddContent(builder.Configuration)
+    .AddEmail(builder.Configuration)
+    .AddAppOptions(builder.Configuration)
     .AddPersistence(builder.Configuration)
     .AddRabbitMq(builder.Configuration)
     .AddOutboxRelay(builder.Configuration)

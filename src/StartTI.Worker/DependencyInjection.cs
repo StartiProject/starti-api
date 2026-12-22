@@ -1,3 +1,4 @@
+using StartTI.Application.Auth;
 using StartTI.Application.Recommendations;
 using StartTI.Messaging.RabbitMq;
 using StartTI.Worker.Consumers;
@@ -19,5 +20,7 @@ public static class DependencyInjection
     public static IServiceCollection AddConsumers(this IServiceCollection services) =>
         services
             .AddRecommendationWorker()
-            .AddMessageHandler<RecommendationConsumer>(Topology.Recommendation);
+            .AddMessageHandler<RecommendationConsumer>(Topology.Recommendation)
+            .AddPasswordResetWorker()
+            .AddMessageHandler<PasswordResetConsumer>(Topology.PasswordReset);
 }
