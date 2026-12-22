@@ -1,0 +1,34 @@
+# Catálogo de trilhas, versão 1 (ADR 0010), aprovado pelo Product Owner na Sprint 4.
+# Versão publicada não muda: para ajustar texto ou peso, crie v2.yaml e aponte Recommendation:CurrentCatalogVersion para ela.
+# Os pesos usam as dimensões do questionário e somam 1 em cada trilha. A afinidade é a soma de peso × nota (0 a 100).
+version: trilhas-v1
+
+trails:
+  - id: back-end
+    name: Desenvolvimento back-end
+    description: Você constrói as regras e os serviços que ficam por trás das telas, como APIs, bancos de dados e integrações.
+    weights: { logica: 0.6, dados: 0.2, qualidade: 0.2 }
+  - id: front-end
+    name: Desenvolvimento front-end
+    description: Você transforma o desenho em telas que funcionam, no navegador e no celular, cuidando de como a pessoa usa.
+    weights: { logica: 0.4, visual: 0.4, qualidade: 0.2 }
+  - id: dados
+    name: Dados e análise
+    description: Você organiza e investiga informações para responder perguntas e ajudar a tomar decisões.
+    weights: { logica: 0.3, dados: 0.6, qualidade: 0.1 }
+  - id: qualidade
+    name: Qualidade e testes
+    description: Você garante que o sistema faz o que promete, encontrando erros antes de quem usa.
+    weights: { logica: 0.3, qualidade: 0.7 }
+  - id: ux
+    name: UX e design de interfaces
+    description: Você entende quem vai usar e desenha telas claras e fáceis, do rascunho ao protótipo.
+    weights: { visual: 0.6, pessoas: 0.3, qualidade: 0.1 }
+  - id: suporte
+    name: Suporte e infraestrutura
+    description: Você mantém computadores, redes e sistemas funcionando e ajuda as pessoas quando algo dá errado.
+    weights: { logica: 0.3, pessoas: 0.4, qualidade: 0.3 }
+  - id: produto
+    name: Produto e agilidade
+    description: Você conversa com quem usa e com o time para decidir o que construir primeiro e acompanhar o resultado.
+    weights: { visual: 0.1, pessoas: 0.5, dados: 0.3, qualidade: 0.1 }

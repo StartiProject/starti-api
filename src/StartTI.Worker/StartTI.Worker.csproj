@@ -9,6 +9,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Conteúdo curado (ADR 0010): o Worker usa o questionário e as trilhas na recomendação. -->
+    <Content Include="..\..\content\**\*.yaml" LinkBase="content" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="StartTI.Worker.Tests" />
   </ItemGroup>
 
