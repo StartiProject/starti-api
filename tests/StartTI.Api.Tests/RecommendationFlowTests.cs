@@ -212,6 +212,7 @@ public sealed class RecommendationFlowTests(PostgresFixture database) : Integrat
         var after = await Recommendation(client);
         Assert.Equal(dropped, after.ChosenTrailId);
         Assert.True(after.ChosenTrailOutdated);
+        Assert.False(string.IsNullOrWhiteSpace(after.ChosenTrailName));
 
         Assert.Equal(HttpStatusCode.NoContent, (await Choose(client, second[0])).StatusCode);
         Assert.False((await Recommendation(client)).ChosenTrailOutdated);

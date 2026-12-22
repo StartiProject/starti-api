@@ -24,7 +24,8 @@ public sealed record RecommendationState(
     RecommendationView? Current,
     RecommendationView? Previous,
     string? ChosenTrailId,
-    bool ChosenTrailOutdated)
+    bool ChosenTrailOutdated,
+    string? ChosenTrailName = null)
 {
     public bool Ready => Current is not null;
 }
@@ -67,7 +68,10 @@ internal sealed class RecommendTrailsHandler(
 /// <summary>Recomendação do último diagnóstico concluído, ou o aviso de que ela está sendo calculada (US-23).</summary>
 public sealed record GetRecommendation(Guid UserId) : IRequest<Result<RecommendationState>>;
 
-internal sealed class GetRecommendationHandler(IDiagnosticRepository diagnostics, IRecommendationRepository recommendations)
+internal sealed class GetRecommendationHandler(
+    IDiagnosticRepository diagnostics,
+    IRecommendationRepository recommendations,
+    ITrailCatalog trailCatalog)
     : IRequestHandler<GetRecommendation, Result<RecommendationState>>
 {
     public async Task<Result<RecommendationState>> Handle(GetRecommendation request, CancellationToken cancellationToken)
@@ -88,7 +92,9 @@ internal sealed class GetRecommendationHandler(IDiagnosticRepository diagnostics
             current is null ? null : RecommendationView.From(current),
             previous is null ? null : RecommendationView.From(previous),
             choice?.TrailId,
-            outdated);
+            outdated,
+            // O nome vem do catálogo, para o app mostrar a trilha atual mesmo fora da recomendação nova.
+            choice is null ? null : trailCatalog.Current.Find(choice.TrailId)?.Name);
     }
 }
 

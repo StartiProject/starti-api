@@ -52,7 +52,7 @@ public sealed record RecommendedTrailsResponse(Guid DiagnosticId, DateTimeOffset
 
 /// <summary>
 /// <c>status</c> é <c>ready</c> (campos da recomendação preenchidos) ou <c>pending</c> (só <c>previous</c>, que pode ser
-/// nulo). <c>chosenTrailId</c> é a trilha atual nos dois casos.
+/// nulo). <c>chosenTrailId</c> e <c>chosenTrailName</c> são a trilha atual nos dois casos.
 /// </summary>
 public sealed record RecommendationResponse(
     string Status,
@@ -62,7 +62,8 @@ public sealed record RecommendationResponse(
     IReadOnlyList<TrailResponse>? Trails,
     RecommendedTrailsResponse? Previous,
     string? ChosenTrailId,
-    bool ChosenTrailOutdated)
+    bool ChosenTrailOutdated,
+    string? ChosenTrailName)
 {
     public const string Ready = "ready";
     public const string Pending = "pending";
@@ -75,6 +76,6 @@ public sealed record RecommendationResponse(
             state.Ready ? Ready : Pending,
             current?.DiagnosticId, current?.CreatedAt, current?.Balanced, current?.Trails,
             RecommendedTrailsResponse.From(state.Previous),
-            state.ChosenTrailId, state.ChosenTrailOutdated);
+            state.ChosenTrailId, state.ChosenTrailOutdated, state.ChosenTrailName);
     }
 }
