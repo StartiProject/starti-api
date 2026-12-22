@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using StartTI.Messaging.RabbitMq;
 using StartTI.Persistence;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 
@@ -22,7 +24,18 @@ public sealed class WorkerFixture : IAsyncLifetime
         .WithPassword(BrokerPassword)
         .Build();
 
+    /// <summary>Servidor SMTP de teste: guarda os e-mails e mostra numa API HTTP (porta 8025).</summary>
+    private readonly IContainer mailpit = new ContainerBuilder("axllent/mailpit:v1.35")
+        .WithPortBinding(1025, true)
+        .WithPortBinding(8025, true)
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(r => r.ForPort(8025).ForPath("/livez")))
+        .Build();
+
     public string ConnectionString => postgres.GetConnectionString();
+
+    public int SmtpPort => mailpit.GetMappedPublicPort(1025);
+
+    public Uri MailpitApi => new($"http://{mailpit.Hostname}:{mailpit.GetMappedPublicPort(8025)}/api/v1/");
 
     public string BrokerHost => rabbit.Hostname;
 
@@ -30,7 +43,7 @@ public sealed class WorkerFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(postgres.StartAsync(), rabbit.StartAsync());
+        await Task.WhenAll(postgres.StartAsync(), rabbit.StartAsync(), mailpit.StartAsync());
         await using var provider = Services(new Dictionary<string, string?>());
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
@@ -40,6 +53,7 @@ public sealed class WorkerFixture : IAsyncLifetime
     {
         await postgres.DisposeAsync();
         await rabbit.DisposeAsync();
+        await mailpit.DisposeAsync();
     }
 
     /// <summary>Os serviços do Worker apontando para os containers. <paramref name="overrides"/> troca configurações.</summary>
@@ -55,6 +69,11 @@ public sealed class WorkerFixture : IAsyncLifetime
             ["OutboxRelay:PollInterval"] = "00:00:00.200",
             ["Diagnostic:CurrentVersion"] = "diagnostico-v1",
             ["Recommendation:CurrentCatalogVersion"] = "trilhas-v1",
+            ["App:PublicUrl"] = "http://app.test",
+            ["Smtp:Host"] = mailpit.Hostname,
+            ["Smtp:Port"] = SmtpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Smtp:Security"] = "None",
+            ["Smtp:From"] = "StartTI <nao-responda@startti.local>",
             // O TTL faz parte da declaração das filas de retry: todos os testes usam as mesmas esperas, curtas.
             ["RabbitMq:RetryDelays:0"] = "00:00:00.100",
             ["RabbitMq:RetryDelays:1"] = "00:00:00.200",
@@ -74,7 +93,7 @@ public sealed class WorkerFixture : IAsyncLifetime
 
     public async Task ResetAsync()
     {
-        await Execute("TRUNCATE outbox_messages, inbox_messages, users CASCADE");
+        await Execute("TRUNCATE outbox_messages, inbox_messages, password_reset_tokens, users CASCADE");
         await PurgeQueuesAsync();
     }
 
