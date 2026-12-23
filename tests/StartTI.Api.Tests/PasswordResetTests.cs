@@ -120,7 +120,7 @@ public sealed class PasswordResetTests(PostgresFixture database) : IntegrationTe
         // R-06.7: só ids na mensagem.
         var payload = await Scalar<string>("select payload::text from outbox_messages where type like 'recuperacao%'");
         Assert.Equal(["requestId", "type", "userId"],
-            JsonDocument.Parse(payload).RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            JsonElement.Parse(payload).EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
 
     [Fact]

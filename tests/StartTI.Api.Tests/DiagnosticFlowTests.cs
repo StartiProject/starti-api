@@ -199,7 +199,7 @@ public sealed class DiagnosticFlowTests(PostgresFixture database) : IntegrationT
         Assert.DoesNotContain("ana@example.com", payload, StringComparison.Ordinal);
         Assert.DoesNotContain("Ana", payload, StringComparison.Ordinal);
         Assert.Equal(["diagnosticId", "questionnaireVersion", "type", "userId"],
-            JsonDocument.Parse(payload).RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+            JsonElement.Parse(payload).EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
 
     [Fact]
