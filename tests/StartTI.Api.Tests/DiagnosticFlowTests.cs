@@ -178,6 +178,31 @@ public sealed class DiagnosticFlowTests(PostgresFixture database) : IntegrationT
     }
 
     [Fact]
+    public async Task Completing_records_the_event_in_the_outbox_with_ids_only()
+    {
+        using var client = await LoggedIn();
+        var diagnostic = await AnswerEverything(client, await Start(client));
+
+        var incomplete = await client.PostAsJsonAsync($"/api/diagnostic/attempts/{Guid.NewGuid()}/complete", new CompleteRequest(diagnostic.Version));
+        Assert.Equal(HttpStatusCode.NotFound, incomplete.StatusCode);
+        Assert.Equal(0L, await Scalar<long>("select count(*) from outbox_messages"));
+
+        var response = await client.PostAsJsonAsync($"/api/diagnostic/attempts/{diagnostic.Id}/complete", new CompleteRequest(diagnostic.Version));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        Assert.Equal(1L, await Scalar<long>(
+            "select count(*) from outbox_messages where type = 'diagnostico.concluido.v1' and sent_at is null"));
+        Assert.Equal(diagnostic.Id.ToString(), await Scalar<string>("select payload->>'diagnosticId' from outbox_messages"));
+        Assert.Equal("diagnostico-v1", await Scalar<string>("select payload->>'questionnaireVersion' from outbox_messages"));
+        // R-06.7: nada além de ids e versão na mensagem.
+        var payload = await Scalar<string>("select payload::text from outbox_messages");
+        Assert.DoesNotContain("ana@example.com", payload, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ana", payload, StringComparison.Ordinal);
+        Assert.Equal(["diagnosticId", "questionnaireVersion", "type", "userId"],
+            JsonDocument.Parse(payload).RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task Redoing_keeps_the_old_profile_until_the_new_one_is_completed()
     {
         using var client = await LoggedIn();

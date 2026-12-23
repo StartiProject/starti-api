@@ -1,7 +1,7 @@
 name: Release
 
 # Quando o arquivo VERSION muda na main: cria a tag vX.Y.Z, a GitHub Release e publica a imagem
-# ghcr.io/<organização>/starti-api com a versão e com latest. O repositório starti (plataforma) usa essa imagem.
+# ghcr.io/<organização>/starti-api e starti-worker com a versão e com latest. O repositório starti (plataforma) usa essa imagem.
 on:
   push:
     branches: [main]
@@ -34,3 +34,7 @@ jobs:
           docker build -t "$image:$version" -t "$image:latest" .
           docker push "$image:$version"
           docker push "$image:latest"
+          worker="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/starti-worker"
+          docker build --target worker -t "$worker:$version" -t "$worker:latest" .
+          docker push "$worker:$version"
+          docker push "$worker:latest"

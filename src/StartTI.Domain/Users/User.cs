@@ -67,6 +67,13 @@ public sealed class User : Entity
         return true;
     }
 
+    /// <summary>Senha nova, pela recuperação de senha (US-30). A senha chega já transformada em hash.</summary>
+    public void ChangePassword(string newHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newHash);
+        PasswordHash = newHash;
+    }
+
     /// <summary>Troca o hash quando o algoritmo evolui (rehash transparente no login).</summary>
     public void UpgradePasswordHash(string newHash)
     {

@@ -11,6 +11,7 @@ namespace StartTI.Api.Auth;
 internal static class AuthConfiguration
 {
     public const string LoginRateLimitPolicy = "login";
+    public const string PasswordResetRateLimitPolicy = "password-reset";
 
     public static IServiceCollection AddStartTIAuthentication(this IServiceCollection services, IHostEnvironment environment)
     {
@@ -49,6 +50,7 @@ internal static class AuthConfiguration
     public static IServiceCollection AddStartTIRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         var permitLimit = configuration.GetValue("RateLimiting:Login:PermitLimit", 5);
+        var resetPermitLimit = configuration.GetValue("RateLimiting:PasswordReset:PermitLimit", 5);
 
         services.AddRateLimiter(options =>
         {
@@ -70,6 +72,17 @@ internal static class AuthConfiguration
                 {
                     PermitLimit = permitLimit,
                     Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                }));
+
+            // Por IP, numa janela mais longa que a do login. O limite por conta fica no caso de uso, que conhece a conta
+            // sem revelar se ela existe.
+            options.AddPolicy(PasswordResetRateLimitPolicy, http => RateLimitPartition.GetFixedWindowLimiter(
+                http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = resetPermitLimit,
+                    Window = TimeSpan.FromMinutes(15),
                     QueueLimit = 0,
                 }));
         });

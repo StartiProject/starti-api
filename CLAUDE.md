@@ -22,15 +22,20 @@ src/StartTI.Application     casos de uso e interfaces (portas). Depende só do D
 src/StartTI.Infrastructure  serviços externos: JWT, hash de senha, leitura do conteúdo, camada de IA.
 src/StartTI.Persistence     EF Core + PostgreSQL (pgvector).
 src/StartTI.Api             controllers, composição de DI, configuração. Única camada que conhece todas.
+src/StartTI.Messaging.RabbitMq  conexão, topologia e publicação no RabbitMQ (ADR 0018). Só ele conhece o RabbitMQ.Client.
+src/StartTI.Worker          processo à parte: relay da outbox e consumidores. A API não depende dele.
 tests/StartTI.UnitTests     domínio, pipeline e serviços, sem banco
 tests/StartTI.Api.Tests     integração: WebApplicationFactory + Postgres real via Testcontainers (precisa de Docker)
+tests/StartTI.Worker.Tests  mensageria: Postgres e RabbitMQ reais via Testcontainers (precisa de Docker)
 content/                    conteúdo curado em YAML, versionado (ADR 0010)
 docs/metricas/              consultas de métricas do produto, cobertas por teste
 ```
 
 ## Regras
 
-- **Dependências entre camadas:** Domain ← Application ← (Infrastructure, Persistence) ← Api. Nunca o contrário.
+- **Dependências entre camadas:** Domain ← Application ← (Infrastructure, Persistence, Messaging.RabbitMq) ← (Api, Worker). Nunca o contrário.
+- **Eventos de integração** (ADR 0018): o caso de uso grava na outbox (`IOutbox`) na mesma transação; o Worker publica.
+  O evento leva só ids e versões, nunca dado pessoal; o tipo tem versão (`diagnostico.concluido.v1`) e mudança que quebra é tipo novo.
 - **Controller fino:** recebe a requisição, chama o caso de uso e devolve a resposta.
 - **Contratos explícitos:** a API devolve records de resposta (`XxxResponse`), nunca entidades do domínio. Mudança de
   contrato que quebra um front precisa de versão nova e aviso no `starti-app` e no `starti-web`.
@@ -70,4 +75,4 @@ dotnet tool restore && dotnet ef migrations has-pending-model-changes --project 
 ## Versão
 
 `VERSION` e `Directory.Build.props` têm o mesmo número. Quando `VERSION` muda na `main`, o workflow cria a release
-e publica a imagem `ghcr.io/<organização>/starti-api`.
+e publica as imagens `ghcr.io/<organização>/starti-api` e `starti-worker` (alvo `worker` do Dockerfile).

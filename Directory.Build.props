@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Versão do produto: igual ao arquivo VERSION da raiz e ao package.json do web (o CI confere). -->
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
