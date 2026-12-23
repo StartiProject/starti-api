@@ -8,10 +8,12 @@ plano de 30 dias.
 - **Dados:** EF Core 10 + PostgreSQL (`jsonb`, concorrência com `xmin`, pgvector)
 - **Segurança:** JWT curto com refresh token rotativo em cookie `HttpOnly`, rate limiting, logs mascarados e trilha de
   auditoria (LGPD)
-- **Testes:** xUnit e Testcontainers com Postgres real
+- **Mensageria:** RabbitMQ com outbox e inbox próprios, um Worker à parte que calcula a recomendação de trilhas e
+  envia o e-mail de recuperação de senha, com 3 novas tentativas e fila de falhas (DLQ)
+- **Testes:** xUnit e Testcontainers com Postgres, RabbitMQ e Mailpit reais
 
-Faz parte de um sistema dividido em repositórios: o front está no `starti-web`, e as specs, ADRs, roadmap e o compose
-completo estão no `starti`.
+Faz parte de um sistema dividido em repositórios: o app está no `starti-app`, o CMS no `starti-web`, e as specs, ADRs,
+roadmap e o compose completo estão no `starti`.
 
 ## Rodando
 
